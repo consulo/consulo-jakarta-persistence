@@ -1,17 +1,17 @@
 package com.intellij.persistence.run;
 
+import consulo.ui.annotation.RequiredUIAccess;
 import consulo.ui.ex.action.AnAction;
 import consulo.ui.ex.action.AnActionEvent;
-import consulo.util.lang.function.PairProcessor;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.BiConsumer;
 
 /**
  * Stub for ConsoleHistoryModel - manages command history for query consoles.
  */
 public class ConsoleHistoryModel {
-
     private final List<String> myHistory = new ArrayList<>();
     private int myCurrentIndex = -1;
 
@@ -49,13 +49,17 @@ public class ConsoleHistoryModel {
         return null;
     }
 
-    public static AnAction createHistoryAction(final ConsoleHistoryModel model, final boolean next,
-                                                final PairProcessor<AnActionEvent, String> processor) {
+    public static AnAction createHistoryAction(
+        ConsoleHistoryModel model,
+        boolean next,
+        BiConsumer<AnActionEvent, String> historyTextConsumer
+    ) {
         return new AnAction(next ? "Next History" : "Previous History") {
             @Override
+            @RequiredUIAccess
             public void actionPerformed(AnActionEvent e) {
                 String text = next ? model.getHistoryNext() : model.getHistoryPrev();
-                processor.process(e, text);
+                historyTextConsumer.accept(e, text);
             }
         };
     }

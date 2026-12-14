@@ -2,17 +2,20 @@ package com.intellij.persistence.run;
 
 import consulo.codeEditor.Editor;
 import consulo.execution.configuration.RunProfile;
+import consulo.execution.configuration.RunProfileState;
+import consulo.execution.executor.Executor;
+import consulo.execution.runner.ExecutionEnvironment;
 import consulo.project.Project;
 import consulo.ui.ex.action.AnActionEvent;
-import consulo.application.util.function.Processor;
-import jakarta.annotation.Nullable;
+import consulo.ui.image.Image;
+
+import java.util.function.Consumer;
 
 /**
  * Stub for ConsoleRunConfiguration - run configuration for persistence query consoles.
  * Implements RunProfile so it can be used with ExecutionEnvironment.
  */
 public class ConsoleRunConfiguration implements RunProfile {
-
     public String USER_CFG_CLASS;
 
     private ConsoleContextProvider.ConsoleContext myConsoleContext;
@@ -30,6 +33,7 @@ public class ConsoleRunConfiguration implements RunProfile {
         myConsoleContext = context;
     }
 
+    @Override
     public String getName() {
         return myName;
     }
@@ -46,6 +50,7 @@ public class ConsoleRunConfiguration implements RunProfile {
         myProject = project;
     }
 
+    @Override
     public ConsoleRunConfiguration clone() {
         ConsoleRunConfiguration copy = new ConsoleRunConfiguration();
         copy.myConsoleContext = myConsoleContext;
@@ -55,21 +60,25 @@ public class ConsoleRunConfiguration implements RunProfile {
         return copy;
     }
 
-    public static void chooseConfigurationType(Project project, Editor editor, AnActionEvent event,
-                                                Processor<ConsoleRunConfiguration> processor) {
+    public static void chooseConfigurationType(
+        Project project,
+        Editor editor,
+        AnActionEvent event,
+        Consumer<ConsoleRunConfiguration> consumer
+    ) {
         // TODO: implement configuration type chooser
         ConsoleRunConfiguration config = new ConsoleRunConfiguration();
         config.myProject = project;
-        processor.process(config);
+        consumer.accept(config);
     }
 
     @Override
-    public consulo.execution.configuration.RunProfileState getState(consulo.execution.executor.Executor executor, consulo.execution.runner.ExecutionEnvironment env) {
+    public RunProfileState getState(Executor executor, ExecutionEnvironment env) {
         return null;
     }
 
     @Override
-    public consulo.ui.image.Image getIcon() {
+    public Image getIcon() {
         return null;
     }
 }

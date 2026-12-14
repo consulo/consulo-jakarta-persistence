@@ -13,83 +13,58 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-
 package com.intellij.persistence.util;
 
-import gnu.trove.THashSet;
-
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Collection;
-import java.util.Collections;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
-
-import jakarta.annotation.Nonnull;
-import jakarta.annotation.Nullable;
-
-import org.jetbrains.annotations.NonNls;
 import com.intellij.jam.model.util.JamCommonUtil;
+import com.intellij.java.language.psi.*;
+import com.intellij.java.language.psi.util.PropertyUtil;
+import com.intellij.java.language.psi.util.TypeConversionUtil;
+import com.intellij.persistence.facet.PersistenceFacetBase;
+import com.intellij.persistence.facet.PersistenceHelper;
+import com.intellij.persistence.model.*;
+import com.intellij.persistence.roles.PersistenceClassRole;
+import com.intellij.persistence.roles.PersistenceClassRoleEnum;
+import com.intellij.persistence.roles.PersistenceRoleHolder;
+import consulo.annotation.access.RequiredReadAction;
+import consulo.application.util.CachedValue;
+import consulo.application.util.CachedValueProvider;
+import consulo.application.util.CachedValuesManager;
+import consulo.application.util.query.ExecutorsQuery;
+import consulo.application.util.query.Query;
+import consulo.java.persistence.module.extension.PersistenceModuleExtension;
+import consulo.language.editor.util.PsiUtilBase;
+import consulo.language.psi.PsiElement;
+import consulo.language.psi.PsiManager;
+import consulo.language.psi.scope.GlobalSearchScope;
+import consulo.language.psi.util.PsiTreeUtil;
 import consulo.module.Module;
 import consulo.module.ModuleManager;
-import consulo.project.Project;
 import consulo.module.content.ModuleRootManager;
 import consulo.module.content.ProjectRootManager;
-import consulo.util.lang.Comparing;
-import consulo.util.lang.function.Condition;
+import consulo.module.extension.ModuleExtension;
+import consulo.project.Project;
+import consulo.project.content.scope.ProjectScopes;
+import consulo.util.collection.ContainerUtil;
 import consulo.util.dataholder.Key;
 import consulo.util.lang.Pair;
 import consulo.util.lang.StringUtil;
 import consulo.virtualFileSystem.VirtualFile;
-import com.intellij.persistence.facet.PersistenceHelper;
-import com.intellij.persistence.facet.PersistenceFacetBase;
-import com.intellij.persistence.model.PersistenceMappings;
-import com.intellij.persistence.model.PersistencePackage;
-import com.intellij.persistence.model.PersistenceQuery;
-import com.intellij.persistence.model.PersistentEmbeddedAttribute;
-import com.intellij.persistence.model.PersistentObject;
-import com.intellij.persistence.model.PersistentRelationshipAttribute;
-import com.intellij.persistence.model.TableInfoProvider;
-import com.intellij.persistence.roles.PersistenceClassRole;
-import com.intellij.persistence.roles.PersistenceClassRoleEnum;
-import com.intellij.persistence.roles.PersistenceRoleHolder;
-import com.intellij.java.language.psi.JavaPsiFacade;
-import com.intellij.java.language.psi.PsiArrayType;
-import com.intellij.java.language.psi.PsiClass;
-import com.intellij.java.language.psi.PsiClassType;
-import consulo.language.psi.PsiElement;
-import consulo.language.psi.PsiManager;
-import com.intellij.java.language.psi.PsiMember;
-import com.intellij.java.language.psi.PsiType;
-import com.intellij.java.language.psi.PsiTypeParameter;
-import consulo.language.psi.scope.GlobalSearchScope;
-import consulo.project.content.scope.ProjectScopes;
-import consulo.application.util.CachedValue;
-import consulo.application.util.CachedValueProvider;
-import consulo.application.util.CachedValuesManager;
-import com.intellij.java.language.psi.util.PropertyUtil;
-import consulo.language.psi.util.PsiTreeUtil;
-import consulo.language.editor.util.PsiUtilBase;
-import com.intellij.java.language.psi.util.TypeConversionUtil;
-import consulo.application.util.query.ExecutorsQuery;
-import java.util.function.Function;
-import consulo.application.util.function.Processor;
-import consulo.application.util.query.Query;
-import consulo.application.util.query.QueryExecutor;
-import consulo.util.collection.ContainerUtil;
 import consulo.xml.dom.DomElement;
 import consulo.xml.dom.DomUtil;
 import consulo.xml.dom.GenericValue;
-import consulo.java.persistence.module.extension.PersistenceModuleExtension;
-import consulo.module.extension.ModuleExtension;
+import gnu.trove.THashSet;
+import jakarta.annotation.Nonnull;
+import jakarta.annotation.Nullable;
+
+import java.util.*;
+import java.util.function.Function;
+import java.util.function.Predicate;
 
 /**
  * @author Gregory.Shrago
  */
 public class PersistenceCommonUtil
 {
-	@NonNls
 	public static final String PERSISTENCE_FRAMEWORK_GROUP_ID = "persistence";
 
 	private PersistenceCommonUtil()
@@ -177,28 +152,25 @@ public class PersistenceCommonUtil
 		return createUnitsAndTypeMapper(unitSet);
 	}
 
-	public static PersistenceModelBrowser createUnitsAndTypeMapper(@Nullable final Set<PersistencePackage> unitSet)
+	public static PersistenceModelBrowser createUnitsAndTypeMapper(@Nullable Set<PersistencePackage> unitSet)
 	{
-		return PersistenceHelper.getHelper().createModelBrowser().setRoleFilter(new Condition<PersistenceClassRole>()
-		{
-			public boolean value(final PersistenceClassRole role)
-			{
-				final PersistentObject object = role.getPersistentObject();
-				final PersistenceClassRoleEnum roleType = role.getType();
-				return roleType != PersistenceClassRoleEnum.ENTITY_LISTENER && object != null && (unitSet == null || unitSet.contains(role.getPersistenceUnit()));
-			}
+		return PersistenceHelper.getHelper().createModelBrowser().setRoleFilter(role -> {
+			PersistentObject object = role.getPersistentObject();
+			PersistenceClassRoleEnum roleType = role.getType();
+			return roleType != PersistenceClassRoleEnum.ENTITY_LISTENER
+				&& object != null
+				&& (unitSet == null || unitSet.contains(role.getPersistenceUnit()));
 		});
 	}
 
 	public static PersistenceModelBrowser createFacetAndUnitModelBrowser(final PersistenceFacetBase facet, final PersistencePackage unit, final PersistenceClassRoleEnum type)
 	{
-		return PersistenceHelper.getHelper().createModelBrowser().setRoleFilter(new Condition<PersistenceClassRole>()
-		{
-			public boolean value(final PersistenceClassRole role)
-			{
-				final PersistentObject object = role.getPersistentObject();
-				return object != null && (type == null || role.getType() == type) && (unit == null || unit.equals(role.getPersistenceUnit())) && (facet == null || facet.equals(role.getFacet()));
-			}
+		return PersistenceHelper.getHelper().createModelBrowser().setRoleFilter(role -> {
+			PersistentObject object = role.getPersistentObject();
+			return object != null
+				&& (type == null || role.getType() == type)
+				&& (unit == null || unit.equals(role.getPersistenceUnit()))
+				&& (facet == null || facet.equals(role.getFacet()));
 		});
 	}
 
@@ -253,17 +225,20 @@ public class PersistenceCommonUtil
 		return result;
 	}
 
-	public static boolean isSameTable(final TableInfoProvider table1, final TableInfoProvider table2)
+	public static boolean isSameTable(TableInfoProvider table1, TableInfoProvider table2)
 	{
 		if(table1 == null || table2 == null)
 		{
 			return false;
 		}
-		final String name1 = table1.getTableName().getValue();
-		return StringUtil.isNotEmpty(name1) && Comparing.equal(name1, table2.getTableName().getValue()) && Comparing.equal(table1.getSchema().getValue(), table2.getSchema().getValue()) && Comparing
-				.equal(table1.getCatalog().getValue(), table2.getCatalog().getValue());
+		String name1 = table1.getTableName().getValue();
+		return StringUtil.isNotEmpty(name1)
+			&& Objects.equals(name1, table2.getTableName().getValue())
+			&& Objects.equals(table1.getSchema().getValue(), table2.getSchema().getValue())
+			&& Objects.equals(table1.getCatalog().getValue(), table2.getCatalog().getValue());
 	}
 
+	@RequiredReadAction
 	public static String getUniqueId(final PsiElement psiElement)
 	{
 		final VirtualFile virtualFile = psiElement == null ? null : PsiUtilBase.getVirtualFile(psiElement);
@@ -283,8 +258,8 @@ public class PersistenceCommonUtil
 			final PersistencePackage unit,
 			final Function<PersistenceClassRole, T> mapper)
 	{
-		final Collection<PersistenceClassRole> allRoles = PersistenceRoleHolder.getInstance(project).getClassRoleManager().getUserData(PersistenceRoleHolder.PERSISTENCE_CLASS_ROLES_KEY,
-				PersistenceRoleHolder.PERSISTENCE_ALL_ROLES_DATA_KEY);
+		final Collection<PersistenceClassRole> allRoles = PersistenceRoleHolder.getInstance(project).getClassRoleManager()
+			.getUserData(PersistenceRoleHolder.PERSISTENCE_CLASS_ROLES_KEY, PersistenceRoleHolder.PERSISTENCE_ALL_ROLES_DATA_KEY);
 		if(allRoles != null)
 		{
 			for(PersistenceClassRole role : allRoles)
@@ -303,17 +278,19 @@ public class PersistenceCommonUtil
 		return a1.getAttributeModelHelper().getRelationshipType().corresponds(a2.getAttributeModelHelper().getRelationshipType());
 	}
 
-	public static <T extends PersistencePackage> boolean processNamedQueries(final PersistenceModuleExtension<?, ?> facet, final boolean nativeQueries, final Processor<PersistenceQuery> processor)
+	public static boolean processNamedQueries(PersistenceModuleExtension<?, ?> facet, boolean nativeQueries, Predicate<? super PersistenceQuery> processor)
 	{
 		return processNamedQueries(nativeQueries ? PersistenceRoleHolder.PERSISTENCE_ALL_NATIVE_QUERIES_DATA_KEY : PersistenceRoleHolder.PERSISTENCE_ALL_QUERIES_DATA_KEY, facet, processor);
 	}
 
-	private static <T extends PersistencePackage> boolean processNamedQueries(final Key<Map<PersistenceModuleExtension<?, ?>, Collection<PersistenceQuery>>> queriesDataKey,
-			final PersistenceModuleExtension<?, T> facet,
-			final Processor<PersistenceQuery> processor)
-	{
-		final Map<PersistenceModuleExtension<?, ?>, Collection<PersistenceQuery>> namedQueriesMap = PersistenceRoleHolder.getInstance(facet.getModule().getProject()).getClassRoleManager().getUserData
-				(PersistenceRoleHolder.PERSISTENCE_CLASS_ROLES_KEY, queriesDataKey);
+	private static <T extends PersistencePackage> boolean processNamedQueries(
+		Key<Map<PersistenceModuleExtension<?, ?>, Collection<PersistenceQuery>>> queriesDataKey,
+		PersistenceModuleExtension<?, T> facet,
+		Predicate<? super PersistenceQuery> processor
+	) {
+		Map<PersistenceModuleExtension<?, ?>, Collection<PersistenceQuery>> namedQueriesMap =
+			PersistenceRoleHolder.getInstance(facet.getModule().getProject()).getClassRoleManager()
+				.getUserData(PersistenceRoleHolder.PERSISTENCE_CLASS_ROLES_KEY, queriesDataKey);
 		if(namedQueriesMap != null)
 		{
 			final Collection<PersistenceQuery> queries = namedQueriesMap.get(facet);
@@ -328,11 +305,11 @@ public class PersistenceCommonUtil
 	@Nonnull
 	public static Pair<JavaContainerType, PsiType> getContainerType(final PsiType type)
 	{
-		if(type instanceof PsiArrayType)
+		if(type instanceof PsiArrayType arrayType)
 		{
-			return Pair.create(JavaContainerType.ARRAY, ((PsiArrayType) type).getComponentType());
+			return Pair.create(JavaContainerType.ARRAY, arrayType.getComponentType());
 		}
-		final PsiClassType.ClassResolveResult classResolveResult = type instanceof PsiClassType ? ((PsiClassType) type).resolveGenerics() : null;
+		final PsiClassType.ClassResolveResult classResolveResult = type instanceof PsiClassType classType ? classType.resolveGenerics() : null;
 		if(classResolveResult == null)
 		{
 			return Pair.create(null, type);
@@ -369,28 +346,17 @@ public class PersistenceCommonUtil
 		return Pair.create(null, type);
 	}
 
-	public static Query<PersistentObject> queryPersistentObjects(final PersistenceMappings mappings)
+	public static Query<PersistentObject> queryPersistentObjects(PersistenceMappings mappings)
 	{
-		return new ExecutorsQuery<>(mappings, Collections.<QueryExecutor<PersistentObject, PersistenceMappings>>singletonList(new QueryExecutor<PersistentObject, PersistenceMappings>()
-		{
-
-			public boolean execute(PersistenceMappings queryParameters, java.util.function.Predicate<? super PersistentObject> consumer)
-			{
-				if(!ContainerUtil.process(queryParameters.getModelHelper().getPersistentEntities(), consumer))
-				{
-					return false;
-				}
-				if(!ContainerUtil.process(queryParameters.getModelHelper().getPersistentSuperclasses(), consumer))
-				{
-					return false;
-				}
-				if(!ContainerUtil.process(queryParameters.getModelHelper().getPersistentEmbeddables(), consumer))
-				{
-					return false;
-				}
-				return true;
-			}
-		}));
+		return new ExecutorsQuery<>(
+			mappings,
+			List.of(
+				(queryParameters, consumer) ->
+					ContainerUtil.process(queryParameters.getModelHelper().getPersistentEntities(), consumer)
+						&& ContainerUtil.process(queryParameters.getModelHelper().getPersistentSuperclasses(), consumer)
+						&& ContainerUtil.process(queryParameters.getModelHelper().getPersistentEmbeddables(), consumer)
+			)
+		);
 	}
 
 	@Nullable
@@ -421,8 +387,8 @@ public class PersistenceCommonUtil
 		}
 		else
 		{
-			final PsiType entityType = PropertyUtil.getPropertyType(attribute.getPsiMember());
-			targetClass = entityType instanceof PsiClassType ? ((PsiClassType) entityType).resolve() : null;
+			targetClass =
+				PropertyUtil.getPropertyType(attribute.getPsiMember()) instanceof PsiClassType classType ? classType.resolve() : null;
 		}
 		return targetClass;
 	}

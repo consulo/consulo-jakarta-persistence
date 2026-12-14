@@ -1,28 +1,27 @@
 package com.intellij.persistence.database;
 
+import com.intellij.persistence.database.psi.DbDataSourceElement;
+import com.intellij.persistence.database.psi.DbElement;
+import com.intellij.persistence.database.psi.DbPsiFacade;
+import consulo.annotation.access.RequiredReadAction;
+import consulo.language.Language;
+import consulo.language.file.FileTypeManager;
+import consulo.language.file.LanguageFileType;
+import consulo.language.plain.PlainTextLanguage;
+import consulo.language.util.LanguageUtil;
+import consulo.project.Project;
+import consulo.util.collection.ContainerUtil;
+import consulo.util.lang.Comparing;
+import consulo.util.lang.StringUtil;
+import consulo.virtualFileSystem.fileType.FileType;
 import gnu.trove.THashSet;
+import jakarta.annotation.Nonnull;
+import jakarta.annotation.Nullable;
 
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
 import java.util.Set;
-
-import jakarta.annotation.Nonnull;
-import jakarta.annotation.Nullable;
-import consulo.language.Language;
-import consulo.language.util.LanguageUtil;
-import consulo.virtualFileSystem.fileType.FileType;
-import consulo.language.file.FileTypeManager;
-import consulo.language.file.LanguageFileType;
-import consulo.language.plain.PlainTextLanguage;
-import consulo.project.Project;
-import consulo.util.lang.Comparing;
-import consulo.util.lang.function.Condition;
-import consulo.util.lang.StringUtil;
-import com.intellij.persistence.database.psi.DbDataSourceElement;
-import com.intellij.persistence.database.psi.DbElement;
-import com.intellij.persistence.database.psi.DbPsiFacade;
-import consulo.util.collection.ContainerUtil;
 
 /**
  * @author Gregory.Shrago
@@ -32,11 +31,7 @@ public class DbUtil {
   }
 
   public static List<DatabaseReferenceConstraintInfo> getRefenceConstraints(final DatabaseColumnInfo column) {
-    return ContainerUtil.findAll(column.getTable().getReferenceConstraints(), new Condition<DatabaseReferenceConstraintInfo>() {
-      public boolean value(final DatabaseReferenceConstraintInfo object) {
-        return object.getSourceColumn() == column;
-      }
-    });
+    return ContainerUtil.findAll(column.getTable().getReferenceConstraints(), object -> object.getSourceColumn() == column);
   }
 
   public static String getTableQualifiedName(final DatabaseTableInfo tableData) {
@@ -46,6 +41,7 @@ public class DbUtil {
   }
 
   @Nonnull
+  @RequiredReadAction
   public static String getQualifiedName(final DbElement element) {
     final StringBuffer sb = new StringBuffer();
     DbElement cur = element;
@@ -65,11 +61,7 @@ public class DbUtil {
 
   @Nullable
   public static DatabaseColumnInfo findColumn(final DatabaseTableLongInfo tableInfo, final String name) {
-    return tableInfo == null? null : ContainerUtil.find(tableInfo.getColumns(), new Condition<DatabaseColumnInfo>() {
-      public boolean value(final DatabaseColumnInfo object) {
-        return Comparing.strEqual(name, object.getName(), false);
-      }
-    });
+    return tableInfo == null ? null : ContainerUtil.find(tableInfo.getColumns(), object -> Comparing.strEqual(name, object.getName(), false));
   }
 
   @Nullable
@@ -85,17 +77,19 @@ public class DbUtil {
 
   @Nullable
   public static <T extends DatabaseTableInfo> T findTable(final String table, final String schema, final String catalog, final Collection<T> tables) {
-    return table == null? null : ContainerUtil.find(tables, new Condition<DatabaseTableInfo>() {
-      public boolean value(final DatabaseTableInfo object) {
-        return Comparing.strEqual(table, object.getName(), false) &&
-               (schema == null || Comparing.strEqual(schema, object.getSchema(), false)) &&
-               (catalog == null || Comparing.strEqual(catalog, object.getCatalog(), false));
-      }
-    });
+    return table == null
+      ? null
+      : ContainerUtil.find(
+          tables,
+          object -> Comparing.strEqual(table, object.getName(), false)
+            && (schema == null || Comparing.strEqual(schema, object.getSchema(), false))
+            && (catalog == null || Comparing.strEqual(catalog, object.getCatalog(), false))
+      );
   }
 
+  @RequiredReadAction
   public static Set<String> getExistingDataSourceNames(final Project project) {
-    final Set<String> result = new THashSet<String>();
+    final Set<String> result = new THashSet<>();
     for (final DbDataSourceElement dataSource : DbPsiFacade.getInstance(project).getDataSources()) {
       result.add(dataSource.getName());
     }

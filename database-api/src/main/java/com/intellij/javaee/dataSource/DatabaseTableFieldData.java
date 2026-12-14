@@ -17,11 +17,9 @@ package com.intellij.javaee.dataSource;
 
 import com.intellij.persistence.database.DatabaseColumnInfo;
 import consulo.util.collection.ContainerUtil;
-import consulo.util.lang.function.Condition;
 import consulo.util.xml.serializer.XmlSerializer;
 import consulo.util.xml.serializer.annotation.Transient;
 import org.jdom.Element;
-import org.jetbrains.annotations.NonNls;
 
 import java.sql.Types;
 import java.util.List;
@@ -76,14 +74,17 @@ public class DatabaseTableFieldData implements DatabaseColumnInfo {
     this(null, null, false, 0, 0, true, table);
   }
 
+  @Override
   public String getName(){
     return NAME;
   }
 
+  @Override
   public DatabaseTableData getTable(){
     return myTable;
   }
 
+  @Override
   public String getSqlType(){
     return SQL_TYPE;
   }
@@ -97,46 +98,46 @@ public class DatabaseTableFieldData implements DatabaseColumnInfo {
     TYPE = javaType;
   }
 
+  @Override
   public int getJdbcType() {
     return JDBC_TYPE;
   }
 
+  @Override
   public boolean isPrimary(){
     return PRIMARY;
   }
 
+  @Override
   public boolean isForeign() {
-    return ContainerUtil.find(myTable.getRelationships(), new Condition<DatabaseTableRelationData>() {
-      public boolean value(final DatabaseTableRelationData object) {
-        return object.getSourceField() == DatabaseTableFieldData.this;
-      }
-    }) != null;
+    return ContainerUtil.find(myTable.getRelationships(), object -> object.getSourceField() == this) != null;
   }
 
   public List<DatabaseTableRelationData> getRelationships() {
-    return ContainerUtil.findAll(myTable.getRelationships(), new Condition<DatabaseTableRelationData>() {
-      public boolean value(final DatabaseTableRelationData object) {
-        return object.getSourceField() == DatabaseTableFieldData.this;
-      }
-    });
+    return ContainerUtil.findAll(myTable.getRelationships(), object -> object.getSourceField() == this);
   }
 
+  @Override
   public boolean isNullable() {
     return NULLABLE;
   }
 
+  @Override
   public int getLength() {
     return LENGTH;
   }
 
+  @Override
   public int getPrecision() {
     return PRECISION;
   }
 
+  @Override
   public boolean isInsertable() {
     return INSERTABLE;
   }
 
+  @Override
   public boolean isUpdatable() {
     return UPDATABLE;
   }
@@ -151,9 +152,8 @@ public class DatabaseTableFieldData implements DatabaseColumnInfo {
     UPDATABLE = updatable;
   }
 
-  @NonNls
+  @Override
   public String toString() {
     return "Field::" + NAME;
   }
-
 }

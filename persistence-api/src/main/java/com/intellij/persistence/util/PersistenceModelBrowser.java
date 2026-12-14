@@ -13,72 +13,77 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-
 package com.intellij.persistence.util;
 
-import consulo.util.lang.function.Condition;
+import com.intellij.java.language.psi.PsiClass;
+import com.intellij.java.language.psi.PsiMember;
 import com.intellij.persistence.facet.PersistenceFacetBase;
 import com.intellij.persistence.facet.PersistenceFacetConfiguration;
 import com.intellij.persistence.model.*;
 import com.intellij.persistence.roles.PersistenceClassRole;
 import com.intellij.persistence.roles.PersistenceClassRoleEnum;
-import com.intellij.java.language.psi.PsiClass;
-import consulo.language.psi.PsiElement;
-import com.intellij.java.language.psi.PsiMember;
 import consulo.application.util.query.Query;
+import consulo.language.psi.PsiElement;
 import jakarta.annotation.Nonnull;
 
 import java.util.List;
+import java.util.function.Predicate;
 
 /**
  * @author Gregory.Shrago
  */
 public interface PersistenceModelBrowser {
-  @Nonnull
-  PersistenceModelBrowser setRoleFilter(final Condition<PersistenceClassRole> filter);
+    @Nonnull
+    PersistenceModelBrowser setRoleFilter(Predicate<? super PersistenceClassRole> filter);
 
-  boolean acceptsRole(final PersistenceClassRole role);
+    boolean acceptsRole(final PersistenceClassRole role);
 
-  @Nonnull
-  Query<PersistentObject> queryPerstistentObjectHierarchy(final PersistentObject obj);
+    @Nonnull
+    Query<PersistentObject> queryPerstistentObjectHierarchy(final PersistentObject obj);
 
-  @Nonnull
-  Query<PersistentAttribute> queryAttributes(final PersistentObject obj);
+    @Nonnull
+    Query<PersistentAttribute> queryAttributes(final PersistentObject obj);
 
-  @Nonnull
-  Query<PersistentObject> queryTargetPersistentObjects(final PersistentRelationshipAttribute attribute);
+    @Nonnull
+    Query<PersistentObject> queryTargetPersistentObjects(final PersistentRelationshipAttribute attribute);
 
-  @Nonnull
-  Query<PersistentObject> queryTargetPersistentObjects(final PersistentEmbeddedAttribute attribute);
+    @Nonnull
+    Query<PersistentObject> queryTargetPersistentObjects(final PersistentEmbeddedAttribute attribute);
 
-  @Nonnull
-  Query<PersistenceListener> queryPersistenceListeners(final PsiClass psiClass);
+    @Nonnull
+    Query<PersistenceListener> queryPersistenceListeners(final PsiClass psiClass);
 
-  @Nonnull
-  Query<PersistentObject> queryPersistentObjects(final PsiClass psiClass);
+    @Nonnull
+    Query<PersistentObject> queryPersistentObjects(final PsiClass psiClass);
 
-  @Nonnull
-  Query<PersistentObject> queryPersistentObjects(final PsiClass psiClass, final PersistenceClassRoleEnum type);
+    @Nonnull
+    Query<PersistentObject> queryPersistentObjects(final PsiClass psiClass, final PersistenceClassRoleEnum type);
 
-  @Nonnull
-  Query<PersistentRelationshipAttribute> queryTheOtherSideAttributes(final PersistentRelationshipAttribute relationAttribute, boolean inverseOnly);
+    @Nonnull
+    Query<PersistentRelationshipAttribute> queryTheOtherSideAttributes(
+        final PersistentRelationshipAttribute relationAttribute,
+        boolean inverseOnly
+    );
 
-  @Nonnull
-  Query<PersistentRelationshipAttribute> queryTheOtherSideAttributes(final PersistentRelationshipAttribute relationAttribute, boolean inverseOnly, final PersistentObject targetEntity);
+    @Nonnull
+    Query<PersistentRelationshipAttribute> queryTheOtherSideAttributes(
+        final PersistentRelationshipAttribute relationAttribute,
+        boolean inverseOnly,
+        final PersistentObject targetEntity
+    );
 
-  @Nonnull
-  Query<PersistenceFacetBase<PersistenceFacetConfiguration, PersistencePackage>> queryPersistenceFacets(final PsiElement element);
+    @Nonnull
+    Query<PersistenceFacetBase<PersistenceFacetConfiguration, PersistencePackage>> queryPersistenceFacets(final PsiElement element);
 
-  @Nonnull
-  List<PersistentAttribute> getPersistenceAttributes(final PsiMember psiMember);
+    @Nonnull
+    List<PersistentAttribute> getPersistenceAttributes(final PsiMember psiMember);
 
-  @Nonnull
-  List<PersistentAttribute> getPersistenceAttributes(final PersistentObject object, final PsiMember psiMember);
+    @Nonnull
+    List<PersistentAttribute> getPersistenceAttributes(final PersistentObject object, final PsiMember psiMember);
 
-  @Nonnull
-  List<PersistenceFacetBase<PersistenceFacetConfiguration, PersistencePackage>> getPersistenceFacets(final PersistencePackage unit);
+    @Nonnull
+    List<PersistenceFacetBase<PersistenceFacetConfiguration, PersistencePackage>> getPersistenceFacets(final PersistencePackage unit);
 
-  @Nonnull
-  List<PersistencePackage> getPersistenceUnits(final PersistenceMappings mappings);
-
+    @Nonnull
+    List<PersistencePackage> getPersistenceUnits(final PersistenceMappings mappings);
 }
