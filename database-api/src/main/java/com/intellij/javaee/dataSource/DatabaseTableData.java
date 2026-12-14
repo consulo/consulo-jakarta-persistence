@@ -15,19 +15,17 @@
  */
 package com.intellij.javaee.dataSource;
 
-import consulo.util.lang.Comparing;
-import consulo.util.lang.function.Condition;
 import com.intellij.persistence.database.DatabaseColumnInfo;
 import com.intellij.persistence.database.DatabaseReferenceConstraintInfo;
 import com.intellij.persistence.database.DatabaseTableLongInfo;
 import com.intellij.persistence.database.TableType;
 import consulo.util.collection.ContainerUtil;
+import consulo.util.lang.Comparing;
 import consulo.util.xml.serializer.XmlSerializer;
 import consulo.util.xml.serializer.annotation.Transient;
-import org.jdom.Element;
-import org.jetbrains.annotations.NonNls;
 import jakarta.annotation.Nonnull;
 import jakarta.annotation.Nullable;
+import org.jdom.Element;
 
 import java.sql.DatabaseMetaData;
 import java.sql.ResultSet;
@@ -37,33 +35,31 @@ import java.util.Collection;
 import java.util.List;
 
 public class DatabaseTableData implements DatabaseTableLongInfo {
-
-    
-  @NonNls public static final String TYPE_TABLE = "TABLE";
-  @NonNls public static final String TYPE_VIEW = "VIEW";
-  @NonNls public static final String TYPE_SEQUENCE = "SEQUENCE";
+  public static final String TYPE_TABLE = "TABLE";
+  public static final String TYPE_VIEW = "VIEW";
+  public static final String TYPE_SEQUENCE = "SEQUENCE";
   public static final String[] TABLE_TYPES = new String[] { TYPE_TABLE, TYPE_VIEW, TYPE_SEQUENCE };
 
-  @NonNls private static final String RS_COLUMN_NAME = "COLUMN_NAME";
-  @NonNls private static final String RS_DATA_TYPE = "DATA_TYPE";
+  private static final String RS_COLUMN_NAME = "COLUMN_NAME";
+  private static final String RS_DATA_TYPE = "DATA_TYPE";
 
-  @NonNls private static final String RS_PK_TABLE_CAT = "PKTABLE_CAT";
-  @NonNls private static final String RS_PK_TABLE_SCHEM = "PKTABLE_SCHEM";
-  @NonNls private static final String RS_PK_TABLE_NAME = "PKTABLE_NAME";
-  @NonNls private static final String RS_PK_COLUMN_NAME = "PKCOLUMN_NAME";
-  @NonNls private static final String RS_FK_COLUMN_NAME = "FKCOLUMN_NAME";
-  @NonNls private static final String RS_FK_NAME = "FK_NAME";
-  @NonNls private static final String RS_KEY_SEQ = "KEY_SEQ";
+  private static final String RS_PK_TABLE_CAT = "PKTABLE_CAT";
+  private static final String RS_PK_TABLE_SCHEM = "PKTABLE_SCHEM";
+  private static final String RS_PK_TABLE_NAME = "PKTABLE_NAME";
+  private static final String RS_PK_COLUMN_NAME = "PKCOLUMN_NAME";
+  private static final String RS_FK_COLUMN_NAME = "FKCOLUMN_NAME";
+  private static final String RS_FK_NAME = "FK_NAME";
+  private static final String RS_KEY_SEQ = "KEY_SEQ";
 
-  @NonNls private static final String FIELD_ELEMENT_NAME = "FIELD_ELEMENT";
-  @NonNls private static final String RELATIONSHIP_ELEMENT_NAME = "RELATIONSHIP_ELEMENT";
-  @NonNls private static final String RS_TYPE_NAME = "TYPE_NAME";
-  @NonNls private static final String RS_COLUMN_SIZE = "COLUMN_SIZE";
-  @NonNls private static final String RS_DECIMAL_DIGITS = "DECIMAL_DIGITS";
-  @NonNls private static final String RS_NULLABLE = "NULLABLE";
-  @NonNls private static final String RS_PRIVILEGE = "PRIVILEGE";
-  @NonNls private static final String RS_UPDATE_RULE = "UPDATE_RULE";
-  @NonNls private static final String RS_DELETE_RULE = "DELETE_RULE";
+  private static final String FIELD_ELEMENT_NAME = "FIELD_ELEMENT";
+  private static final String RELATIONSHIP_ELEMENT_NAME = "RELATIONSHIP_ELEMENT";
+  private static final String RS_TYPE_NAME = "TYPE_NAME";
+  private static final String RS_COLUMN_SIZE = "COLUMN_SIZE";
+  private static final String RS_DECIMAL_DIGITS = "DECIMAL_DIGITS";
+  private static final String RS_NULLABLE = "NULLABLE";
+  private static final String RS_PRIVILEGE = "PRIVILEGE";
+  private static final String RS_UPDATE_RULE = "UPDATE_RULE";
+  private static final String RS_DELETE_RULE = "DELETE_RULE";
 
   public String NAME;
   public String SCHEMA;
@@ -71,8 +67,8 @@ public class DatabaseTableData implements DatabaseTableLongInfo {
   public String TYPE;
   private DataSource myDataSource;
 
-  private final List<DatabaseTableFieldData> myFields = new ArrayList<DatabaseTableFieldData>();
-  private final List<DatabaseTableRelationData> myRelationships = new ArrayList<DatabaseTableRelationData>();
+  private final List<DatabaseTableFieldData> myFields = new ArrayList<>();
+  private final List<DatabaseTableRelationData> myRelationships = new ArrayList<>();
 
   public DatabaseTableData(String name, DataSource dataSource) {
     NAME = name;
@@ -89,12 +85,12 @@ public class DatabaseTableData implements DatabaseTableLongInfo {
 
   public void readExternal(Element element) {
     XmlSerializer.deserializeInto(this, element);
-    for (final Element fieldElement : (List<Element>)element.getChildren(FIELD_ELEMENT_NAME)) {
+    for (final Element fieldElement : element.getChildren(FIELD_ELEMENT_NAME)) {
       DatabaseTableFieldData newFieldData = new DatabaseTableFieldData(this);
       newFieldData.readExternal(fieldElement);
       myFields.add(newFieldData);
     }
-    for (final Element refElement : (List<Element>)element.getChildren(RELATIONSHIP_ELEMENT_NAME)) {
+    for (final Element refElement : element.getChildren(RELATIONSHIP_ELEMENT_NAME)) {
       DatabaseTableRelationData newRelationData = new DatabaseTableRelationData(this);
       newRelationData.readExternal(refElement);
       myRelationships.add(newRelationData);
@@ -121,14 +117,17 @@ public class DatabaseTableData implements DatabaseTableLongInfo {
     }
   }
 
+  @Override
   public String getName() {
     return NAME;
   }
 
+  @Override
   public String getSchema() {
     return SCHEMA;
   }
 
+  @Override
   public String getCatalog() {
     return CATALOG;
   }
@@ -142,6 +141,7 @@ public class DatabaseTableData implements DatabaseTableLongInfo {
     TYPE = type;
   }
 
+  @Override
   public DataSource getDataSource() {
     return myDataSource;
   }
@@ -159,24 +159,16 @@ public class DatabaseTableData implements DatabaseTableLongInfo {
     return myRelationships;
   }
 
-  public List<DatabaseTableRelationData> getRelationships(final DatabaseTableFieldData fieldData) {
-    return ContainerUtil.findAll(myRelationships, new Condition<DatabaseTableRelationData>() {
-      public boolean value(final DatabaseTableRelationData object) {
-        return object.getSourceField() == fieldData;
-      }
-    });
+  public List<DatabaseTableRelationData> getRelationships(DatabaseTableFieldData fieldData) {
+    return ContainerUtil.findAll(myRelationships, object -> object.getSourceField() == fieldData);
   }
 
   @Nullable
   public DatabaseTableFieldData findColumnByName(final String name) {
-    return ContainerUtil.find(myFields, new Condition<DatabaseTableFieldData>() {
-      public boolean value(final DatabaseTableFieldData object) {
-        return Comparing.strEqual(name, object.getName(), false);
-      }
-    });
+    return ContainerUtil.find(myFields, object -> Comparing.strEqual(name, object.getName(), false));
   }
 
-  @NonNls
+  @Override
   public String toString() {
     return "Table::" + NAME;
   }
@@ -186,7 +178,7 @@ public class DatabaseTableData implements DatabaseTableLongInfo {
     myFields.clear();
     myRelationships.clear();
 
-    final List<String> primaryKeys = new ArrayList<String>();
+    final List<String> primaryKeys = new ArrayList<>();
     ResultSet primaryKeysRS = null;
     try {
       primaryKeysRS = metaData.getPrimaryKeys(getCatalog(), getSchema(), getName());
@@ -259,17 +251,20 @@ public class DatabaseTableData implements DatabaseTableLongInfo {
   }
 
   @Nonnull
+  @Override
   public TableType getTableType() {
     final TableType s = TableType.findByName(getType());
     return s == null ? TableType.TABLE : s;
   }
 
   @Nonnull
+  @Override
   public DatabaseColumnInfo[] getColumns() {
     return myFields.toArray(new DatabaseColumnInfo[myFields.size()]);
   }
 
   @Nonnull
+  @Override
   public DatabaseReferenceConstraintInfo[] getReferenceConstraints() {
     return myRelationships.toArray(new DatabaseReferenceConstraintInfo[myRelationships.size()]);
   }
